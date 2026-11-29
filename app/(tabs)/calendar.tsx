@@ -123,14 +123,18 @@ export default function CalendarScreen() {
     setCurrentMonthDays(days);
   }, []);
 
+  // Stable refs so shiftMonth can call generateMonth synchronously without
+  // needing loadCalendar in its closure (avoids re-fetching on every page turn).
+  const cyclesRef = React.useRef<CycleRow[]>([]);
+  const entriesRef = React.useRef<Record<string, SymptomEntryRow>>({});
+  const predictionRef = React.useRef<PredictionResult | null>(null);
+
   const loadCalendar = useCallback(async () => {
     const allCycles = await getAllCycles();
+    cyclesRef.current = allCycles;
 
     const allEntries = await getAllEntries();
     const entriesMap: Record<string, SymptomEntryRow> = {};
-    // Keep the entry with the highest pain score for each day so the heat-map
-    // reflects the worst logged value rather than whichever entry happened to
-    // be inserted first.
     allEntries.forEach(e => {
       const d = localDateKey(e.logged_date);
       const existing = entriesMap[d];
@@ -138,9 +142,11 @@ export default function CalendarScreen() {
         entriesMap[d] = e;
       }
     });
+    entriesRef.current = entriesMap;
     setEntriesByDate(entriesMap);
 
     const prediction = await getCyclePredictions(currentMode, postPillMode, postPillStartDate ?? null);
+    predictionRef.current = prediction;
     generateMonth(year, month, allCycles, entriesMap, prediction);
     if (allCycles.length > 0) {
       const avgs = await getPhaseAverages(allCycles[0].id, prediction.model !== "none" ? prediction.mean : 28);

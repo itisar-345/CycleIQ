@@ -15,6 +15,7 @@ export const generateSpecialistReportHtml = (
   let html = `
     <html>
       <head>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none';">
         <style>
           body { font-family: -apple-system, sans-serif; padding: 20px; color: #333; }
           h1 { color: #2A2422; }

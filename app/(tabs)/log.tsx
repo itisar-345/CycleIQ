@@ -35,9 +35,9 @@ import {
   shouldShowSafeguardingPrompt,
   valuesForPreviousDays,
 } from "@/utils/safetyRules";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Apple, BatteryMedium, Brain, Droplet, Flame, Leaf, Moon, Smile } from "@/components/icons";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Alert,
   ScrollView,
@@ -54,6 +54,16 @@ export default function LogScreen() {
   const theme = Colors[colorScheme];
   const tx = useTx();
   const { captions: Captions, options: Options } = useCopy();
+  const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
+
+  // If a date was passed from the calendar, log for that day; otherwise today.
+  const logDate = useMemo(() => {
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      return new Date(dateParam + 'T12:00:00');
+    }
+    return new Date();
+  }, [dateParam]);
+  const logDateISO = useMemo(() => logDate.toISOString(), [logDate]);
   const {
     currentMode,
     activePeriodId,
@@ -253,7 +263,7 @@ export default function LogScreen() {
 
   const handleSave = async () => {
     try {
-      const nowISO = new Date().toISOString();
+      const nowISO = logDateISO;
       await createSymptomEntry({
         logged_date: nowISO,
         pain_score: pain ?? undefined,
@@ -343,8 +353,8 @@ export default function LogScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.eyebrow, { color: theme.tint }]}>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</Text>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">{tx("How we doing today?", "Daily log")}</Text>
+        <Text style={[styles.eyebrow, { color: theme.tint }]}>{logDate.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</Text>
+        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">{dateParam ? tx("Logging for this day", "Log for this day") : tx("How we doing today?", "Daily log")}</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
           {tx("30 seconds, no wrong answers. Skip anything you don't feel like answering", "Answer whatever you like — every question is optional.")}
         </Text>
@@ -577,7 +587,7 @@ export default function LogScreen() {
           activeOpacity={0.85}
           accessibilityRole="button"
         >
-          <Text style={[styles.saveButtonText, { color: theme.onTint }]}>{tx("Save today's log", "Save log")}</Text>
+          <Text style={[styles.saveButtonText, { color: theme.onTint }]}>{dateParam ? tx("Save this log", "Save log") : tx("Save today's log", "Save log")}</Text>
         </TouchableOpacity>
         <Text style={[styles.privacyNote, { color: theme.textSecondary }]}>{tx("stays on your phone. always.", "Your data is stored only on this device.")}</Text>
       </ScrollView>

@@ -128,6 +128,11 @@ describe("Home screen", () => {
 // ── Performance: calendar with 12 months of dense data ────────────────────
 describe("Calendar screen", () => {
   test("renders and pages through 12 months of daily logs quickly", async () => {
+    // Freeze time so iso(i) entries land on predictable dates and the calendar
+    // initialises to a known month. Without this the test breaks as real time passes.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2025-11-15T12:00:00.000Z"));
+    try {
     const cycles = Array.from({ length: 13 }, (_, i) => cycle(`c${i}`, i * 28 + 3, i === 0 ? null : 28));
     const entries: SymptomEntryRow[] = Array.from({ length: 365 }, (_, i) => ({
       id: `e${i}`, cycle_id: cycles[Math.min(12, Math.floor(i / 28))].id, logged_date: iso(i),
@@ -160,6 +165,9 @@ describe("Calendar screen", () => {
     expect(findUnlabelledPressables(screen.root)).toEqual([]);
     // Generous harness timeout: setup with a year of data is slow on loaded CI machines;
     // the paging budget above is the real gate.
+    } finally {
+      jest.useRealTimers();
+    }
   }, 20000);
 
   // Local days this month, at times that differ from UTC midnight in every time zone.
